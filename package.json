@@ -1,0 +1,15 @@
+{
+  "name": "meeting-buffers",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Google Apps Script that adds prep/post blocks around customer meetings in Google Calendar",
+  "scripts": {
+    "login": "clasp login",
+    "push": "clasp push",
+    "open": "clasp open-script",
+    "logs": "clasp logs"
+  },
+  "devDependencies": {
+    "@google/clasp": "^3.0.0"
+  }
+}

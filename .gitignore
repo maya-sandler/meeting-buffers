@@ -1,0 +1,7 @@
+node_modules/
+.clasprc.json
+.DS_Store
+
+# Personal values: copy the .example files and fill them in
+.clasp.json
+src/Config.gs
