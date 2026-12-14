@@ -6,8 +6,21 @@ customer meeting on your Google Calendar and keeps them in sync:
 - `🎓 Meeting Prep (30 min)` right before the meeting
 - `📝 Post-Meeting Notes & Updates (30 min)` right after it
 
-It reacts within about a minute to a meeting being created, moved or cancelled,
-and a daily sweep at 06:00 catches anything missed and removes stand-alone blocks
+The blocks keep following the meeting after they are created. Within about a
+minute of a change:
+
+- **You move the meeting:** both blocks move with it and sit right before and
+  after the new time.
+- **You decline it, or it is cancelled or deleted:** both blocks are removed.
+  If you change your answer back to Yes or Maybe, they come back.
+- **It stops qualifying**, for example the last external guest is removed:
+  both blocks are removed.
+- **You drag a block yourself:** it stays where you put it, until the meeting
+  itself moves.
+
+A new customer meeting gets its two blocks as soon as the invitation reaches
+your calendar, whether you accepted it, answered Maybe, or have not replied yet.
+A daily sweep at 06:00 catches anything missed and removes stand-alone blocks
 whose meeting is gone.
 
 ## What counts as a customer meeting
