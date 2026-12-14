@@ -86,18 +86,16 @@ Google until step 8, and nobody else's calendar is touched.
 
 ### 2. Set your preferences
 
-Out of the box each block is **30 minutes** and the exclusion lists hold
-placeholders. Set your own values now, before anything is installed, so the very
-first sweep already uses them.
+> **Note:** Blocks are 30 minutes by default and the exclusion lists hold
+> placeholders. Set your own values before step 8, so the first sweep already
+> uses them.
 
-Create your config file from the template, then edit it:
+Create your config file from the template, then edit it. It is git-ignored, so
+your real addresses stay on your machine.
 
 ```bash
 cp Config.example.gs src/Config.gs
 ```
-
-`src/Config.gs` is git-ignored, so your real addresses stay on your machine and
-in your Apps Script project only. It is the one file you edit.
 
 #### Change the length of the blocks
 
