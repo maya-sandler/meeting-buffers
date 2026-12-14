@@ -166,7 +166,7 @@ fills in your project's ID. It is git-ignored too.
 Turn on the toggle at <https://script.google.com/home/usersettings> for your
 account.
 
-### 5. Sign in
+### 5. Sign the clasp tool in to your Google account
 
 ```bash
 npm run login
@@ -174,15 +174,21 @@ npm run login
 
 A browser opens. Approve with the Google account whose calendar you want to manage.
 
-### 6. Create the project and push the code
+### 6. Create your Apps Script project and upload the code
+
+The script runs inside Google, not on your computer. These commands put it there:
 
 ```bash
 npx clasp create --type standalone --title "Meeting Buffers" --rootDir ./src
+git checkout src/appsscript.json
 npm run push
 ```
 
-`clasp create` overwrites `src/appsscript.json` and `.clasp.json`. Restore the
-manifest with `git checkout src/appsscript.json`, then push again.
+- `clasp create` makes a new, empty Apps Script project in your Google account.
+  You can see it at <https://script.google.com> under "My Projects".
+- `git checkout src/appsscript.json` restores the settings file that
+  `clasp create` replaces. It switches on the Calendar connection the script needs.
+- `npm run push` uploads the code from the `src` folder into that project.
 
 ### 7. Check your settings
 
@@ -196,19 +202,32 @@ If something is misclassified, fix `src/Config.gs`, run `npm run push`, and run
 
 ### 8. Turn it on
 
-Run `setup`. It installs both triggers and does the first real sweep.
+Run `setup` in the editor. It takes a few seconds to a minute and does two things:
 
-## Editing: pick one place at a time
+- installs the two triggers: one that runs on every calendar change, and one
+  daily sweep at 06:00
+- runs the first sweep, which creates the blocks for every customer meeting in
+  the **next 30 days**
 
-The code exists in two places: this folder and the Apps Script editor. Google's
-editor keeps the version it loaded and saves that whole copy back when you
-save, so an editor tab opened before a `push` will overwrite the push.
+**What to expect.** The log ends with "Done. Meeting Buffers is live." Between,
+you see `Full sweep: N event(s) in the next 30 days` and one `CREATE prep` and one
+`CREATE post` line per customer meeting. Your calendar then shows the blocks right
+before and after those meetings. Step 7 only listed 14 days, so you may see more
+meetings than it showed.
 
-- Editing here: `npm run push`, then **reload any open editor tab** before
-  touching anything in it.
-- Editing in the editor: run `npx clasp pull` here before the next push, so
-  the folder picks up your change (pull writes `.js` files; rename or merge them
-  into the `.gs` files and delete the `.js` copies before pushing).
+**What to check to be sure your configuration is good:**
+
+- The number of `CREATE prep` lines matches the customer meetings you expect.
+  Internal meetings, meetings with only notetaker bots, and meetings you
+  declined get none.
+- In the calendar, each block sits right before or after its meeting, shows you
+  as Busy, and has only you on it.
+- The log has no red error lines. In the editor's Triggers page (clock icon) you
+  see two triggers, one on calendar updates and one daily.
+- If a meeting got blocks that should not have, add its address or domain to the
+  exclusion lists, run `npm run push`, then run `runSweepNow`. The blocks are
+  removed. If none were created at all, you may have no customer meetings in the
+  next 30 days, or your exclusions are too broad.
 
 ## Day to day
 
