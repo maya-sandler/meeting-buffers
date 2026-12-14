@@ -1,6 +1,6 @@
 # Meeting Buffers
 
-A Google Apps Script, running as you, that puts two private blocks around every
+A Google Apps Script, running as you, that puts two blocks around every
 customer meeting on your Google Calendar and keeps them in sync:
 
 - `🎓 Meeting Prep (30 min)` right before the meeting
@@ -92,6 +92,26 @@ ignoreEmails: [
 | `reminderMinutes`      | `null`  | Popup reminder before each block                          |
 | `respectManualDeletes` | `true`  | A block you delete by hand is not recreated               |
 | `respectManualMoves`   | `true`  | A block you drag by hand stays where you put it           |
+
+### Who can see the blocks
+
+The blocks are ordinary calendar events. They are not marked private, on
+purpose, so colleagues can see you are busy preparing or writing up a call.
+Nobody is invited to them and nothing is emailed.
+
+What other people see depends on how your calendar is shared:
+
+| Who is looking                         | What they see                                                      |
+|----------------------------------------|--------------------------------------------------------------------|
+| Can see all event details              | Both blocks by title. Opening one shows the description, which names the meeting and links to it. |
+| Can see only free and busy             | A plain Busy slot, with no title                                   |
+| Cannot see your calendar               | Nothing, except that you show as busy when they look for a time    |
+
+To check your own setting, open Google Calendar, go to Settings, select your
+calendar under "Settings for my calendars", and open **Access permissions**. The
+entry for your organization shows either "See only free/busy" or "See all event
+details". If you share your calendar with people outside your company, such as
+customers, check what they can see too.
 
 ### Check your settings before going live
 
