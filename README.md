@@ -23,6 +23,21 @@ that has at least one attendee or organizer who is not:
 
 All rules live in `src/Config.gs`.
 
+## How far ahead it looks
+
+It always looks **30 days ahead, as a moving window**. Every morning at 06:00
+the window slides forward by a day, and any meeting that has newly come inside
+it gets its blocks. Meetings further out than 30 days get none yet.
+
+- **Recurring meetings are covered.** Each date in a weekly or monthly series is
+  handled on its own, and its blocks appear once that date is within 30 days.
+  A monthly meeting gets its blocks about 30 days before it happens.
+- **Meetings further out are picked up later.** If you change a meeting more
+  than 30 days away, the change is applied once that date comes inside the window.
+- **Past meetings are left alone.**
+- To change the window, set `lookaheadDays` in the config, then run
+  `runSweepNow`.
+
 ## Tooling
 
 Code is pushed with [clasp](https://github.com/google/clasp), Google's official
@@ -86,7 +101,7 @@ ignoreEmails: [
 | Setting                | Default | What it does                                              |
 |------------------------|---------|-----------------------------------------------------------|
 | `maxMeetingHours`      | `5`     | Skip meetings longer than this (all-day is always skipped) |
-| `lookaheadDays`        | `30`    | How far ahead blocks are created and cleaned up           |
+| `lookaheadDays`        | `30`    | Size of the moving window ahead of today (see "How far ahead it looks") |
 | `busy`                 | `true`  | Blocks show you as Busy (`false` = Free)                  |
 | `colorId`              | `null`  | Calendar color for the blocks, 1 to 11                    |
 | `reminderMinutes`      | `null`  | Popup reminder before each block                          |
@@ -128,10 +143,34 @@ by hand are left as you placed them.
 
 ## One-time setup
 
+### Get the code
+
+Each person installs their own copy, because the script runs inside the Google
+account of whoever sets it up. Anyone on the team can clone the repo and do this
+in about ten minutes:
+
+```bash
+git clone https://github.com/maya-sandler/meeting-buffers.git
+cd meeting-buffers
+npm install
+```
+
+If the repo is private and the clone says "not found", ask the repo owner to add
+you as a collaborator. Cloning only copies the code. Nothing is installed in
+Google until you run `setup` below, and nobody else's calendar is touched.
+
+### Steps
+
 0. Copy the two example files and fill them in (block length and excluded
-   addresses are covered in "Customize before you set it up" above). Your real
-   values are git-ignored, so they stay on your machine and in your Apps Script
-   project only:
+   addresses are covered in "Customize before you set it up" above):
+
+   - `Config.example.gs` becomes `src/Config.gs`. It holds your settings: block
+     length, your own addresses, the domains to exclude. This is the one you edit.
+   - `.clasp.json.example` becomes `.clasp.json`. It links to your Apps Script
+     project. Leave it alone, step 3 fills in your project's ID.
+
+   Your real values are git-ignored, so they stay on your machine and in your
+   Apps Script project only:
 
    ```bash
    cp Config.example.gs src/Config.gs
@@ -190,7 +229,7 @@ save, so an editor tab opened before a `push` will overwrite the push.
 ## How it works
 
 - `Sync.gs`: the `onCalendarChange` trigger pulls only changed events using a
-  Calendar sync token. `dailySweep` lists the next 30 days, reconciles every
+  Calendar sync token. `dailySweep` lists the next 30 days (a moving window), reconciles every
   meeting and runs orphan cleanup.
 - `Classify.gs`: `isCustomerMeeting(event)` applies the rules above.
 - `Buffers.gs`: creates, moves and deletes blocks. Every block carries private
