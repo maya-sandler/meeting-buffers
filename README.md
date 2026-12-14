@@ -31,10 +31,87 @@ It signs in as you with OAuth and only needs the "Create and update Google Apps
 Script projects" permission for this project; the Drive permissions let it place
 the project in your Drive, and the rest can be declined.
 
+## Customize before you set it up
+
+Out of the box each block is **30 minutes** and the exclusion lists hold the
+placeholders from `Config.example.gs`. Change them in `src/Config.gs` (the copy
+you make in setup step 0) **before** you run `setup`, so the very first sweep
+already uses your values. Everything below lives in that one file.
+
+### Change the length of the blocks
+
+```js
+prep: { minutes: 30, title: '🎓 Meeting Prep (30 min)' },
+post: { minutes: 30, title: '📝 Post-Meeting Notes & Updates (30 min)' },
+```
+
+- Set `minutes` for each block on its own, for example a longer prep and a
+  shorter wrap-up.
+- Titles are used exactly as written. If you change `minutes`, change the
+  "(30 min)" in the title too, or the label will not match the real length.
+
+```js
+prep: { minutes: 45, title: '🎓 Meeting Prep (45 min)' },
+post: { minutes: 15, title: '📝 Post-Meeting Notes & Updates (15 min)' },
+```
+
+### Exclude email addresses and domains
+
+An excluded person never makes a meeting a customer meeting. A meeting gets
+blocks only if at least one attendee or the organizer is **not** excluded, so a
+meeting with just you, your colleagues and a notetaker bot gets none.
+
+| Setting           | Use it for                                          | Example                    |
+|-------------------|-----------------------------------------------------|----------------------------|
+| `myEmails`        | your own addresses, work and personal               | `'you@your-company.com'`   |
+| `internalDomains` | everyone at a domain, subdomains included           | `'your-company.com'`       |
+| `ignoreEmails`    | single addresses: a contractor, a partner, a friend | `'partner@example.com'`    |
+| `botDomains`      | meeting recorders and notetakers                    | `'otter.ai'`               |
+
+To add one, put a quoted entry with a trailing comma on its own line inside the
+list. To remove one, delete its line. Matching ignores upper and lower case.
+
+```js
+internalDomains: [
+  'your-company.com',
+  'sister-company.example',   // treat this whole company as internal
+],
+ignoreEmails: [
+  'contractor@example.com',   // one person, not the whole domain
+],
+```
+
+### Other settings
+
+| Setting                | Default | What it does                                              |
+|------------------------|---------|-----------------------------------------------------------|
+| `maxMeetingHours`      | `5`     | Skip meetings longer than this (all-day is always skipped) |
+| `lookaheadDays`        | `30`    | How far ahead blocks are created and cleaned up           |
+| `busy`                 | `true`  | Blocks show you as Busy (`false` = Free)                  |
+| `colorId`              | `null`  | Calendar color for the blocks, 1 to 11                    |
+| `reminderMinutes`      | `null`  | Popup reminder before each block                          |
+| `respectManualDeletes` | `true`  | A block you delete by hand is not recreated               |
+| `respectManualMoves`   | `true`  | A block you drag by hand stays where you put it           |
+
+### Check your settings before going live
+
+After editing, push the file and run `testClassify` (setup step 4). It lists the
+next 14 days with KEEP or skip and the reason, and writes nothing to your
+calendar. Adjust and repeat until the list looks right, then run `setup`.
+
+### Changing settings later
+
+Edit `src/Config.gs`, `npm run push`, then run `runSweepNow` once. The sweep
+resizes and retitles existing blocks, removes blocks around meetings that are
+now excluded, and adds blocks to meetings that now qualify. Blocks you dragged
+by hand are left as you placed them.
+
 ## One-time setup
 
-0. Copy the two example files and fill them in. Your real values are git-ignored,
-   so they stay on your machine and in your Apps Script project only:
+0. Copy the two example files and fill them in (block length and excluded
+   addresses are covered in "Customize before you set it up" above). Your real
+   values are git-ignored, so they stay on your machine and in your Apps Script
+   project only:
 
    ```bash
    cp Config.example.gs src/Config.gs
@@ -81,7 +158,7 @@ save, so an editor tab opened before a `push` will overwrite the push.
 
 | I want to...                                 | Do this                                              |
 |----------------------------------------------|------------------------------------------------------|
-| add or remove an excluded domain or address  | edit `src/Config.gs`, `npm run push`, run `runSweepNow` |
+| add or remove an excluded domain or address  | edit `src/Config.gs`, `npm run push`, run `runSweepNow` (see "Customize") |
 | change block length, title or emoji          | same                                                 |
 | preview what a sweep would do, writing nothing | run `dryRunSweep`                                  |
 | skip the blocks for one meeting              | delete them on the calendar; they stay deleted       |
