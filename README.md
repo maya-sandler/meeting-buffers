@@ -135,10 +135,10 @@ meeting with just you, your colleagues and a notetaker bot gets none.
 
 | Setting           | Use it for                                          | Example                    |
 |-------------------|-----------------------------------------------------|----------------------------|
-| `myEmails`        | your own addresses, work and personal               | `'you@your-company.com'`   |
-| `internalDomains` | everyone at a domain, subdomains included           | `'your-company.com'`       |
-| `ignoreEmails`    | single addresses: a contractor, a partner, a friend | `'partner@example.com'`    |
-| `botDomains`      | meeting recorders and notetakers                    | `'otter.ai'`               |
+| `myEmails`        | Your own addresses, work and personal               | `'you@your-company.com'`   |
+| `internalDomains` | Everyone at a domain, subdomains included           | `'your-company.com'`       |
+| `ignoreEmails`    | Single addresses: a contractor, a partner, a friend | `'partner@example.com'`    |
+| `botDomains`      | Meeting recorders and notetakers                    | `'otter.ai'`               |
 
 To add one, put a quoted entry with a trailing comma on its own line inside the
 list. To remove one, delete its line. Matching ignores upper and lower case.
@@ -203,30 +203,34 @@ npm run push
   `clasp create` replaces. It switches on the Calendar connection the script needs.
 - `npm run push` uploads the code from the `src` folder into that project.
 
-### 7. Check your settings
+### 7. Check your settings in a dry run
 
-Open the project (`npm run open`), pick `testClassify` in the function dropdown,
-press Run, approve the Calendar permission once, and read the log. It lists every
-event in the next 14 days with KEEP or skip and the reason, and writes nothing to
-your calendar.
+A dry run only reads your calendar and writes nothing. Open the project
+(`npm run open`), pick each function below in the dropdown, and press Run. The
+first run asks you to approve the Calendar permission once.
+
+1. `testClassify` lists every event in the next 14 days as KEEP or skip, with the
+   reason.
+2. `dryRunSweep` lists every block that step 8 would create, move or delete in the
+   next 30 days, each marked "[dry-run]".
 
 If something is misclassified, fix `src/Config.gs`, run `npm run push`, and run
-`testClassify` again. Repeat until the list looks right.
+them again. Repeat until the lists look right.
 
 ### 8. Turn it on
 
 Run `setup` in the editor. It takes a few seconds to a minute and does two things:
 
-- installs the two triggers: one that runs on every calendar change, and one
+- Installs the two triggers: one that runs on every calendar change, and one
   daily sweep at 06:00
-- runs the first sweep, which creates the blocks for every customer meeting in
+- Runs the first sweep, which creates the blocks for every customer meeting in
   the **next 30 days**
 
 **What to expect.** The log ends with "Done. Meeting Buffers is live." Between,
 you see `Full sweep: N event(s) in the next 30 days` and one `CREATE prep` and one
 `CREATE post` line per customer meeting. Your calendar then shows the blocks right
-before and after those meetings. Step 7 only listed 14 days, so you may see more
-meetings than it showed.
+before and after those meetings. The blocks should match the `dryRunSweep` list
+from step 7.
 
 **What to check to be sure your configuration is good:**
 
@@ -251,14 +255,14 @@ now qualify. Blocks you dragged by hand are left as you placed them.
 
 | I want to...                                 | Do this                                              |
 |----------------------------------------------|------------------------------------------------------|
-| add or remove an excluded domain or address  | edit `src/Config.gs`, `npm run push`, run `runSweepNow` (see setup step 2) |
-| change block length, title or emoji          | same                                                 |
-| preview what a sweep would do, writing nothing | run `dryRunSweep`                                  |
-| skip the blocks for one meeting              | delete them on the calendar; they stay deleted       |
-| put a block at a different time              | drag it; it stays there until the meeting itself moves |
-| pause the automation                         | run `teardown` (blocks stay); `setup` to resume; see "Turn it off" |
-| remove every block the script made           | run `teardown`, then `deleteAllBuffers`              |
-| see what it has been doing                   | `npm run logs`, or Executions in the editor          |
+| Add or remove an excluded domain or address  | Edit `src/Config.gs`, `npm run push`, run `runSweepNow` (see setup step 2) |
+| Change block length, title or emoji          | Same                                                 |
+| Preview what a sweep would do, writing nothing | Run `dryRunSweep`                                  |
+| Skip the blocks for one meeting              | Delete them on the calendar; they stay deleted       |
+| Put a block at a different time              | Drag it; it stays there until the meeting itself moves |
+| Pause the automation                         | Run `teardown` (blocks stay); `setup` to resume; see "Turn it off" |
+| Remove every block the script made           | Run `teardown`, then `deleteAllBuffers`              |
+| See what it has been doing                   | `npm run logs`, or Executions in the editor          |
 
 ## Turn it off
 
@@ -270,7 +274,7 @@ and press Run.
 |--------------------------------------|----------------------------------|--------------|
 | Pause it                             | `teardown`                       | Removes both triggers. New meetings get no blocks, and existing blocks stop following moved or declined meetings. They stay on your calendar. Run `setup` to turn it back on. |
 | Pause it and clear the blocks        | `teardown`, then `deleteAllBuffers` | Deletes every block the script made, from the past 7 days to the next 60 days. Run `teardown` first, or the next calendar change would create them again. |
-| Remove it completely                 | the steps below                  | Nothing of it is left in your Google account. |
+| Remove it completely                 | The steps below                  | Nothing of it is left in your Google account. |
 
 To remove it completely:
 
