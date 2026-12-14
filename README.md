@@ -1,6 +1,6 @@
 # Meeting Buffers
 
-A Google Apps Script, running as you, that puts two private blocks around every
+A Google Apps Script, running as you, that puts two blocks around every
 customer meeting on your Google Calendar and keeps them in sync:
 
 - `🎓 Meeting Prep (30 min)` right before the meeting
@@ -34,7 +34,42 @@ that has at least one attendee or organizer who is not:
   Sembly, Fellow, Zoom notetaker)
 - a room, calendar resource, or shared team calendar (Google's own calendar addresses)
 
-All rules live in `src/Config.gs`.
+All rules live in `src/Config.gs`, which you create in setup step 2.
+
+## How far ahead it looks
+
+It always looks **30 days ahead, as a moving window**. Every morning at 06:00
+the window slides forward by a day, and any meeting that has newly come inside
+it gets its blocks. Meetings further out than 30 days get none yet.
+
+- **Recurring meetings are covered.** Each date in a weekly or monthly series is
+  handled on its own, and its blocks appear once that date is within 30 days.
+  A monthly meeting gets its blocks about 30 days before it happens.
+- **Meetings further out are picked up later.** If you change a meeting more
+  than 30 days away, the change is applied once that date comes inside the window.
+- **Past meetings are left alone.**
+- To change the window, set `lookaheadDays` in the config, then run
+  `runSweepNow`.
+
+## Who can see the blocks
+
+The blocks are ordinary calendar events. They are not marked private, on
+purpose, so colleagues can see you are busy preparing or writing up a call.
+Nobody is invited to them and nothing is emailed.
+
+What other people see depends on how your calendar is shared:
+
+| Who is looking                         | What they see                                                      |
+|----------------------------------------|--------------------------------------------------------------------|
+| Can see all event details              | Both blocks by title. Opening one shows the description, which names the meeting and links to it. |
+| Can see only free and busy             | A plain Busy slot, with no title                                   |
+| Cannot see your calendar               | Nothing, except that you show as busy when they look for a time    |
+
+To check your own setting, open Google Calendar, go to Settings, select your
+calendar under "Settings for my calendars", and open **Access permissions**. The
+entry for your organization shows either "See only free/busy" or "See all event
+details". If you share your calendar with people outside your company, such as
+customers, check what they can see too.
 
 ## Tooling
 
@@ -44,14 +79,38 @@ It signs in as you with OAuth and only needs the "Create and update Google Apps
 Script projects" permission for this project; the Drive permissions let it place
 the project in your Drive, and the rest can be declined.
 
-## Customize before you set it up
+## One-time setup
 
-Out of the box each block is **30 minutes** and the exclusion lists hold the
-placeholders from `Config.example.gs`. Change them in `src/Config.gs` (the copy
-you make in setup step 0) **before** you run `setup`, so the very first sweep
-already uses your values. Everything below lives in that one file.
+Each person installs their own copy, because the script runs inside the Google
+account of whoever sets it up. Anyone on the team can do this in about ten
+minutes. Do the steps in order.
 
-### Change the length of the blocks
+### 1. Clone the repo
+
+```bash
+git clone https://github.com/maya-sandler/meeting-buffers.git
+cd meeting-buffers
+npm install
+```
+
+If the repo is private and the clone says "not found", ask the repo owner to add
+you as a collaborator. Cloning only copies the code. Nothing is installed in
+Google until step 8, and nobody else's calendar is touched.
+
+### 2. Set your preferences
+
+> **Note:** Blocks are 30 minutes by default and the exclusion lists hold
+> placeholders. Set your own values before step 8, so the first sweep already
+> uses them.
+
+Create your config file from the template, then edit it. It is git-ignored, so
+your real addresses stay on your machine.
+
+```bash
+cp Config.example.gs src/Config.gs
+```
+
+#### Change the length of the blocks
 
 ```js
 prep: { minutes: 30, title: '🎓 Meeting Prep (30 min)' },
@@ -68,7 +127,7 @@ prep: { minutes: 45, title: '🎓 Meeting Prep (45 min)' },
 post: { minutes: 15, title: '📝 Post-Meeting Notes & Updates (15 min)' },
 ```
 
-### Exclude email addresses and domains
+#### Exclude email addresses and domains
 
 An excluded person never makes a meeting a customer meeting. A meeting gets
 blocks only if at least one attendee or the organizer is **not** excluded, so a
@@ -94,84 +153,105 @@ ignoreEmails: [
 ],
 ```
 
-### Other settings
+#### Other settings
 
 | Setting                | Default | What it does                                              |
 |------------------------|---------|-----------------------------------------------------------|
 | `maxMeetingHours`      | `5`     | Skip meetings longer than this (all-day is always skipped) |
-| `lookaheadDays`        | `30`    | How far ahead blocks are created and cleaned up           |
+| `lookaheadDays`        | `30`    | Size of the moving window ahead of today (see "How far ahead it looks") |
 | `busy`                 | `true`  | Blocks show you as Busy (`false` = Free)                  |
 | `colorId`              | `null`  | Calendar color for the blocks, 1 to 11                    |
 | `reminderMinutes`      | `null`  | Popup reminder before each block                          |
 | `respectManualDeletes` | `true`  | A block you delete by hand is not recreated               |
 | `respectManualMoves`   | `true`  | A block you drag by hand stays where you put it           |
 
-### Check your settings before going live
+### 3. Create your project link file
 
-After editing, push the file and run `testClassify` (setup step 4). It lists the
-next 14 days with KEEP or skip and the reason, and writes nothing to your
-calendar. Adjust and repeat until the list looks right, then run `setup`.
+```bash
+cp .clasp.json.example .clasp.json
+```
 
-### Changing settings later
+This file links the folder to your Apps Script project. Leave it as it is. Step 6
+fills in your project's ID. It is git-ignored too.
 
-Edit `src/Config.gs`, `npm run push`, then run `runSweepNow` once. The sweep
-resizes and retitles existing blocks, removes blocks around meetings that are
-now excluded, and adds blocks to meetings that now qualify. Blocks you dragged
-by hand are left as you placed them.
+### 4. Enable the Apps Script API
 
-## One-time setup
+Turn on the toggle at <https://script.google.com/home/usersettings> for your
+account.
 
-0. Copy the two example files and fill them in (block length and excluded
-   addresses are covered in "Customize before you set it up" above). Your real
-   values are git-ignored, so they stay on your machine and in your Apps Script
-   project only:
+### 5. Sign the clasp tool in to your Google account
 
-   ```bash
-   cp Config.example.gs src/Config.gs
-   cp .clasp.json.example .clasp.json   # the script id is filled in by step 3
-   ```
+```bash
+npm run login
+```
 
-1. Enable the Apps Script API for your account (a toggle at
-   <https://script.google.com/home/usersettings>).
-2. In this folder:
+A browser opens. Approve with the Google account whose calendar you want to manage.
 
-   ```bash
-   npm run login
-   ```
+### 6. Create your Apps Script project and upload the code
 
-   A browser opens; approve with the Google account whose calendar you want to manage.
-3. Create the script project and push the code (only the first time):
+The script runs inside Google, not on your computer. These commands put it there:
 
-   ```bash
-   npx clasp create --type standalone --title "Meeting Buffers" --rootDir ./src
-   npm run push
-   ```
+```bash
+npx clasp create --type standalone --title "Meeting Buffers" --rootDir ./src
+git checkout src/appsscript.json
+npm run push
+```
 
-   `clasp create` overwrites `src/appsscript.json` and `.clasp.json`; restore the manifest with
-   `git checkout src/appsscript.json`, then push again.
-4. Open the project (`npm run open`), pick `testClassify` in the function dropdown,
-   press Run, approve the Calendar permission once, and read the log. It lists
-   every event in the next 14 days with KEEP or skip and the reason.
-5. Fix anything misclassified in `src/Config.gs`, push, re-run `testClassify`.
-6. Run `setup`. It installs both triggers and does the first real sweep.
+- `clasp create` makes a new, empty Apps Script project in your Google account.
+  You can see it at <https://script.google.com> under "My Projects".
+- `git checkout src/appsscript.json` restores the settings file that
+  `clasp create` replaces. It switches on the Calendar connection the script needs.
+- `npm run push` uploads the code from the `src` folder into that project.
 
-## Editing: pick one place at a time
+### 7. Check your settings
 
-The code exists in two places: this folder and the Apps Script editor. Google's
-editor keeps the version it loaded and saves that whole copy back when you
-save, so an editor tab opened before a `push` will overwrite the push.
+Open the project (`npm run open`), pick `testClassify` in the function dropdown,
+press Run, approve the Calendar permission once, and read the log. It lists every
+event in the next 14 days with KEEP or skip and the reason, and writes nothing to
+your calendar.
 
-- Editing here: `npm run push`, then **reload any open editor tab** before
-  touching anything in it.
-- Editing in the editor: run `npx clasp pull` here before the next push, so
-  the folder picks up your change (pull writes `.js` files; rename or merge them
-  into the `.gs` files and delete the `.js` copies before pushing).
+If something is misclassified, fix `src/Config.gs`, run `npm run push`, and run
+`testClassify` again. Repeat until the list looks right.
+
+### 8. Turn it on
+
+Run `setup` in the editor. It takes a few seconds to a minute and does two things:
+
+- installs the two triggers: one that runs on every calendar change, and one
+  daily sweep at 06:00
+- runs the first sweep, which creates the blocks for every customer meeting in
+  the **next 30 days**
+
+**What to expect.** The log ends with "Done. Meeting Buffers is live." Between,
+you see `Full sweep: N event(s) in the next 30 days` and one `CREATE prep` and one
+`CREATE post` line per customer meeting. Your calendar then shows the blocks right
+before and after those meetings. Step 7 only listed 14 days, so you may see more
+meetings than it showed.
+
+**What to check to be sure your configuration is good:**
+
+- The number of `CREATE prep` lines matches the customer meetings you expect.
+  Internal meetings, meetings with only notetaker bots, and meetings you
+  declined get none.
+- In the calendar, each block sits right before or after its meeting, shows you
+  as Busy, and has only you on it.
+- The log has no red error lines. In the editor's Triggers page (clock icon) you
+  see two triggers, one on calendar updates and one daily.
+- If a meeting got blocks that should not have, add its address or domain to the
+  exclusion lists, run `npm run push`, then run `runSweepNow`. The blocks are
+  removed. If none were created at all, you may have no customer meetings in the
+  next 30 days, or your exclusions are too broad.
 
 ## Day to day
 
+To change a setting after setup, edit `src/Config.gs`, run `npm run push`, then
+run `runSweepNow` once. The sweep resizes and retitles existing blocks, removes
+blocks around meetings that are now excluded, and adds blocks to meetings that
+now qualify. Blocks you dragged by hand are left as you placed them.
+
 | I want to...                                 | Do this                                              |
 |----------------------------------------------|------------------------------------------------------|
-| add or remove an excluded domain or address  | edit `src/Config.gs`, `npm run push`, run `runSweepNow` (see "Customize") |
+| add or remove an excluded domain or address  | edit `src/Config.gs`, `npm run push`, run `runSweepNow` (see setup step 2) |
 | change block length, title or emoji          | same                                                 |
 | preview what a sweep would do, writing nothing | run `dryRunSweep`                                  |
 | skip the blocks for one meeting              | delete them on the calendar; they stay deleted       |
@@ -205,7 +285,7 @@ Blocks you delete by hand never come back, with or without the automation.
 ## How it works
 
 - `Sync.gs`: the `onCalendarChange` trigger pulls only changed events using a
-  Calendar sync token. `dailySweep` lists the next 30 days, reconciles every
+  Calendar sync token. `dailySweep` lists the next 30 days (a moving window), reconciles every
   meeting and runs orphan cleanup.
 - `Classify.gs`: `isCustomerMeeting(event)` applies the rules above.
 - `Buffers.gs`: creates, moves and deletes blocks. Every block carries private
