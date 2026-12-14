@@ -176,9 +176,31 @@ save, so an editor tab opened before a `push` will overwrite the push.
 | preview what a sweep would do, writing nothing | run `dryRunSweep`                                  |
 | skip the blocks for one meeting              | delete them on the calendar; they stay deleted       |
 | put a block at a different time              | drag it; it stays there until the meeting itself moves |
-| pause the automation                         | run `teardown` (blocks stay); `setup` to resume      |
-| remove every block the script made           | run `deleteAllBuffers`                               |
+| pause the automation                         | run `teardown` (blocks stay); `setup` to resume; see "Turn it off" |
+| remove every block the script made           | run `teardown`, then `deleteAllBuffers`              |
 | see what it has been doing                   | `npm run logs`, or Executions in the editor          |
+
+## Turn it off
+
+These are functions inside the script, not terminal commands. Open the project
+(`npm run open`), pick the function in the dropdown at the top of the editor,
+and press Run.
+
+| I want to...                         | Run                              | What happens |
+|--------------------------------------|----------------------------------|--------------|
+| Pause it                             | `teardown`                       | Removes both triggers. New meetings get no blocks, and existing blocks stop following moved or declined meetings. They stay on your calendar. Run `setup` to turn it back on. |
+| Pause it and clear the blocks        | `teardown`, then `deleteAllBuffers` | Deletes every block the script made, from the past 7 days to the next 60 days. Run `teardown` first, or the next calendar change would create them again. |
+| Remove it completely                 | the steps below                  | Nothing of it is left in your Google account. |
+
+To remove it completely:
+
+1. Run `teardown`, then `deleteAllBuffers`.
+2. Open <https://script.google.com>, select the Meeting Buffers project and
+   remove it. Its triggers are deleted with it.
+3. Optional: revoke its access at <https://myaccount.google.com/permissions>.
+4. Optional: delete this folder and the GitHub repo.
+
+Blocks you delete by hand never come back, with or without the automation.
 
 ## How it works
 
