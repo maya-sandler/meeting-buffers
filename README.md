@@ -21,7 +21,7 @@ that has at least one attendee or organizer who is not:
   Sembly, Fellow, Zoom notetaker)
 - a room, calendar resource, or shared team calendar (Google's own calendar addresses)
 
-All rules live in `src/Config.gs`.
+All rules live in `src/Config.gs`, which you create in setup step 2.
 
 ## How far ahead it looks
 
@@ -38,6 +38,26 @@ it gets its blocks. Meetings further out than 30 days get none yet.
 - To change the window, set `lookaheadDays` in the config, then run
   `runSweepNow`.
 
+## Who can see the blocks
+
+The blocks are ordinary calendar events. They are not marked private, on
+purpose, so colleagues can see you are busy preparing or writing up a call.
+Nobody is invited to them and nothing is emailed.
+
+What other people see depends on how your calendar is shared:
+
+| Who is looking                         | What they see                                                      |
+|----------------------------------------|--------------------------------------------------------------------|
+| Can see all event details              | Both blocks by title. Opening one shows the description, which names the meeting and links to it. |
+| Can see only free and busy             | A plain Busy slot, with no title                                   |
+| Cannot see your calendar               | Nothing, except that you show as busy when they look for a time    |
+
+To check your own setting, open Google Calendar, go to Settings, select your
+calendar under "Settings for my calendars", and open **Access permissions**. The
+entry for your organization shows either "See only free/busy" or "See all event
+details". If you share your calendar with people outside your company, such as
+customers, check what they can see too.
+
 ## Tooling
 
 Code is pushed with [clasp](https://github.com/google/clasp), Google's official
@@ -46,14 +66,40 @@ It signs in as you with OAuth and only needs the "Create and update Google Apps
 Script projects" permission for this project; the Drive permissions let it place
 the project in your Drive, and the rest can be declined.
 
-## Customize before you set it up
+## One-time setup
 
-Out of the box each block is **30 minutes** and the exclusion lists hold the
-placeholders from `Config.example.gs`. Change them in `src/Config.gs` (the copy
-you make in setup step 0) **before** you run `setup`, so the very first sweep
-already uses your values. Everything below lives in that one file.
+Each person installs their own copy, because the script runs inside the Google
+account of whoever sets it up. Anyone on the team can do this in about ten
+minutes. Do the steps in order.
 
-### Change the length of the blocks
+### 1. Clone the repo
+
+```bash
+git clone https://github.com/maya-sandler/meeting-buffers.git
+cd meeting-buffers
+npm install
+```
+
+If the repo is private and the clone says "not found", ask the repo owner to add
+you as a collaborator. Cloning only copies the code. Nothing is installed in
+Google until step 8, and nobody else's calendar is touched.
+
+### 2. Set your preferences
+
+Out of the box each block is **30 minutes** and the exclusion lists hold
+placeholders. Set your own values now, before anything is installed, so the very
+first sweep already uses them.
+
+Create your config file from the template, then edit it:
+
+```bash
+cp Config.example.gs src/Config.gs
+```
+
+`src/Config.gs` is git-ignored, so your real addresses stay on your machine and
+in your Apps Script project only. It is the one file you edit.
+
+#### Change the length of the blocks
 
 ```js
 prep: { minutes: 30, title: '🎓 Meeting Prep (30 min)' },
@@ -70,7 +116,7 @@ prep: { minutes: 45, title: '🎓 Meeting Prep (45 min)' },
 post: { minutes: 15, title: '📝 Post-Meeting Notes & Updates (15 min)' },
 ```
 
-### Exclude email addresses and domains
+#### Exclude email addresses and domains
 
 An excluded person never makes a meeting a customer meeting. A meeting gets
 blocks only if at least one attendee or the organizer is **not** excluded, so a
@@ -96,7 +142,7 @@ ignoreEmails: [
 ],
 ```
 
-### Other settings
+#### Other settings
 
 | Setting                | Default | What it does                                              |
 |------------------------|---------|-----------------------------------------------------------|
@@ -108,98 +154,51 @@ ignoreEmails: [
 | `respectManualDeletes` | `true`  | A block you delete by hand is not recreated               |
 | `respectManualMoves`   | `true`  | A block you drag by hand stays where you put it           |
 
-### Who can see the blocks
-
-The blocks are ordinary calendar events. They are not marked private, on
-purpose, so colleagues can see you are busy preparing or writing up a call.
-Nobody is invited to them and nothing is emailed.
-
-What other people see depends on how your calendar is shared:
-
-| Who is looking                         | What they see                                                      |
-|----------------------------------------|--------------------------------------------------------------------|
-| Can see all event details              | Both blocks by title. Opening one shows the description, which names the meeting and links to it. |
-| Can see only free and busy             | A plain Busy slot, with no title                                   |
-| Cannot see your calendar               | Nothing, except that you show as busy when they look for a time    |
-
-To check your own setting, open Google Calendar, go to Settings, select your
-calendar under "Settings for my calendars", and open **Access permissions**. The
-entry for your organization shows either "See only free/busy" or "See all event
-details". If you share your calendar with people outside your company, such as
-customers, check what they can see too.
-
-### Check your settings before going live
-
-After editing, push the file and run `testClassify` (setup step 4). It lists the
-next 14 days with KEEP or skip and the reason, and writes nothing to your
-calendar. Adjust and repeat until the list looks right, then run `setup`.
-
-### Changing settings later
-
-Edit `src/Config.gs`, `npm run push`, then run `runSweepNow` once. The sweep
-resizes and retitles existing blocks, removes blocks around meetings that are
-now excluded, and adds blocks to meetings that now qualify. Blocks you dragged
-by hand are left as you placed them.
-
-## One-time setup
-
-### Get the code
-
-Each person installs their own copy, because the script runs inside the Google
-account of whoever sets it up. Anyone on the team can clone the repo and do this
-in about ten minutes:
+### 3. Create your project link file
 
 ```bash
-git clone https://github.com/maya-sandler/meeting-buffers.git
-cd meeting-buffers
-npm install
+cp .clasp.json.example .clasp.json
 ```
 
-If the repo is private and the clone says "not found", ask the repo owner to add
-you as a collaborator. Cloning only copies the code. Nothing is installed in
-Google until you run `setup` below, and nobody else's calendar is touched.
+This file links the folder to your Apps Script project. Leave it as it is. Step 6
+fills in your project's ID. It is git-ignored too.
 
-### Steps
+### 4. Enable the Apps Script API
 
-0. Copy the two example files and fill them in (block length and excluded
-   addresses are covered in "Customize before you set it up" above):
+Turn on the toggle at <https://script.google.com/home/usersettings> for your
+account.
 
-   - `Config.example.gs` becomes `src/Config.gs`. It holds your settings: block
-     length, your own addresses, the domains to exclude. This is the one you edit.
-   - `.clasp.json.example` becomes `.clasp.json`. It links to your Apps Script
-     project. Leave it alone, step 3 fills in your project's ID.
+### 5. Sign in
 
-   Your real values are git-ignored, so they stay on your machine and in your
-   Apps Script project only:
+```bash
+npm run login
+```
 
-   ```bash
-   cp Config.example.gs src/Config.gs
-   cp .clasp.json.example .clasp.json   # the script id is filled in by step 3
-   ```
+A browser opens. Approve with the Google account whose calendar you want to manage.
 
-1. Enable the Apps Script API for your account (a toggle at
-   <https://script.google.com/home/usersettings>).
-2. In this folder:
+### 6. Create the project and push the code
 
-   ```bash
-   npm run login
-   ```
+```bash
+npx clasp create --type standalone --title "Meeting Buffers" --rootDir ./src
+npm run push
+```
 
-   A browser opens; approve with the Google account whose calendar you want to manage.
-3. Create the script project and push the code (only the first time):
+`clasp create` overwrites `src/appsscript.json` and `.clasp.json`. Restore the
+manifest with `git checkout src/appsscript.json`, then push again.
 
-   ```bash
-   npx clasp create --type standalone --title "Meeting Buffers" --rootDir ./src
-   npm run push
-   ```
+### 7. Check your settings
 
-   `clasp create` overwrites `src/appsscript.json` and `.clasp.json`; restore the manifest with
-   `git checkout src/appsscript.json`, then push again.
-4. Open the project (`npm run open`), pick `testClassify` in the function dropdown,
-   press Run, approve the Calendar permission once, and read the log. It lists
-   every event in the next 14 days with KEEP or skip and the reason.
-5. Fix anything misclassified in `src/Config.gs`, push, re-run `testClassify`.
-6. Run `setup`. It installs both triggers and does the first real sweep.
+Open the project (`npm run open`), pick `testClassify` in the function dropdown,
+press Run, approve the Calendar permission once, and read the log. It lists every
+event in the next 14 days with KEEP or skip and the reason, and writes nothing to
+your calendar.
+
+If something is misclassified, fix `src/Config.gs`, run `npm run push`, and run
+`testClassify` again. Repeat until the list looks right.
+
+### 8. Turn it on
+
+Run `setup`. It installs both triggers and does the first real sweep.
 
 ## Editing: pick one place at a time
 
@@ -215,9 +214,14 @@ save, so an editor tab opened before a `push` will overwrite the push.
 
 ## Day to day
 
+To change a setting after setup, edit `src/Config.gs`, run `npm run push`, then
+run `runSweepNow` once. The sweep resizes and retitles existing blocks, removes
+blocks around meetings that are now excluded, and adds blocks to meetings that
+now qualify. Blocks you dragged by hand are left as you placed them.
+
 | I want to...                                 | Do this                                              |
 |----------------------------------------------|------------------------------------------------------|
-| add or remove an excluded domain or address  | edit `src/Config.gs`, `npm run push`, run `runSweepNow` (see "Customize") |
+| add or remove an excluded domain or address  | edit `src/Config.gs`, `npm run push`, run `runSweepNow` (see setup step 2) |
 | change block length, title or emoji          | same                                                 |
 | preview what a sweep would do, writing nothing | run `dryRunSweep`                                  |
 | skip the blocks for one meeting              | delete them on the calendar; they stay deleted       |
